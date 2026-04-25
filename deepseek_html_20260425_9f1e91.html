@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Стильный калькулятор</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --calc-bg: #16213e;
+            --display-bg: #0f3460;
+            --btn-number: #1a1a2e;
+            --btn-operator: #e94560;
+            --btn-equals: #0f3460;
+            --btn-clear: #533483;
+            --text: #eee;
+            --text-display: #fff;
+            --shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .calculator {
+            background: var(--calc-bg);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: var(--shadow), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            width: 380px;
+            max-width: 95vw;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .display {
+            background: var(--display-bg);
+            border-radius: 20px;
+            padding: 25px 20px;
+            margin-bottom: 25px;
+            text-align: right;
+            box-shadow: inset 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .previous-operand {
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.6);
+            min-height: 30px;
+            transition: all 0.2s ease;
+        }
+
+        .current-operand {
+            font-size: 2.8rem;
+            font-weight: 300;
+            color: var(--text-display);
+            transition: all 0.2s ease;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            border-radius: 18px;
+            padding: 22px 10px;
+            font-size: 1.4rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: var(--btn-number);
+            color: var(--text);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            letter-spacing: 0.5px;
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        button:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Операторы */
+        button.operator {
+            background: var(--btn-operator);
+            color: white;
+            font-weight: 600;
+        }
+
+        button.operator:hover {
+            background: #ff6b81;
+            box-shadow: 0 8px 25px rgba(233, 68, 96, 0.4);
+        }
+
+        /* Кнопка равно */
+        button.equals {
+            background: var(--btn-equals);
+            color: white;
+            font-weight: 600;
+            grid-column: span 1;
+        }
+
+        button.equals:hover {
+            background: #1a4b8c;
+            box-shadow: 0 8px 25px rgba(15, 52, 96, 0.6);
+        }
+
+        /* Кнопка очистки */
+        button.clear {
+            background: var(--btn-clear);
+            color: white;
+            font-weight: 600;
+        }
+
+        button.clear:hover {
+            background: #6c4fa8;
+            box-shadow: 0 8px 25px rgba(83, 52, 131, 0.5);
+        }
+
+        /* Кнопка ноль */
+        button.zero {
+            grid-column: span 2;
+        }
+
+        /* Адаптив */
+        @media (max-width: 420px) {
+            .calculator {
+                padding: 20px;
+                border-radius: 25px;
+            }
+            .buttons {
+                gap: 10px;
+            }
+            button {
+                padding: 18px 5px;
+                font-size: 1.2rem;
+                border-radius: 15px;
+            }
+            .current-operand {
+                font-size: 2.2rem;
+            }
+            .previous-operand {
+                font-size: 1.1rem;
+            }
+        }
+
+        /* Анимация появления */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .calculator {
+            animation: fadeInUp 0.8s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="previous-operand" id="previous-operand"></div>
+            <div class="current-operand" id="current-operand">0</div>
+        </div>
+        <div class="buttons">
+            <button class="clear" data-action="clear">C</button>
+            <button data-action="delete">⌫</button>
+            <button class="operator" data-action="operation" data-value="%">%</button>
+            <button class="operator" data-action="operation" data-value="/">÷</button>
+            
+            <button data-action="number" data-value="7">7</button>
+            <button data-action="number" data-value="8">8</button>
+            <button data-action="number" data-value="9">9</button>
+            <button class="operator" data-action="operation" data-value="*">×</button>
+            
+            <button data-action="number" data-value="4">4</button>
+            <button data-action="number" data-value="5">5</button>
+            <button data-action="number" data-value="6">6</button>
+            <button class="operator" data-action="operation" data-value="-">−</button>
+            
+            <button data-action="number" data-value="1">1</button>
+            <button data-action="number" data-value="2">2</button>
+            <button data-action="number" data-value="3">3</button>
+            <button class="operator" data-action="operation" data-value="+">+</button>
+            
+            <button data-action="number" data-value="0" class="zero">0</button>
+            <button data-action="number" data-value=".">.</button>
+            <button class="equals" data-action="equals">=</button>
+        </div>
+    </div>
+
+    <script>
+        // === Аудио система ===
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+        }
+
+        function playSound(frequency, type = 'sine', duration = 0.08, volume = 0.15) {
+            if (!audioCtx) return;
+            
+            try {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                
+                gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Игнорируем ошибки аудио
+            }
+        }
+
+        function playClickSound() {
+            playSound(800, 'sine', 0.06, 0.1);
+        }
+
+        function playOperatorSound() {
+            playSound(600, 'triangle', 0.1, 0.12);
+        }
+
+        function playEqualsSound() {
+            playSound(1000, 'sine', 0.15, 0.15);
+            setTimeout(() => playSound(1200, 'sine', 0.1, 0.1), 80);
+        }
+
+        function playClearSound() {
+            playSound(400, 'sawtooth', 0.12, 0.08);
+        }
+
+        function playDeleteSound() {
+            playSound(300, 'square', 0.05, 0.06);
+        }
+
+        // === Логика калькулятора ===
+        class Calculator {
+            constructor(previousOperandElement, currentOperandElement) {
+                this.previousOperandElement = previousOperandElement;
+                this.currentOperandElement = currentOperandElement;
+                this.clear();
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.shouldResetScreen = false;
+            }
+
+            delete() {
+                if (this.shouldResetScreen) return;
+                if (this.currentOperand.length === 1 || 
+                    (this.currentOperand.length === 2 && this.currentOperand.startsWith('-'))) {
+                    this.currentOperand = '0';
+                } else {
+                    this.currentOperand = this.currentOperand.slice(0, -1);
+                }
+            }
+
+            appendNumber(number) {
+                if (this.shouldResetScreen) {
+                    this.currentOperand = '';
+                    this.shouldResetScreen = false;
+                }
+                
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                if (number === '0' && this.currentOperand === '0') return;
+                
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number;
+                } else {
+                    this.currentOperand += number;
+                }
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                
+                if (this.previousOperand !== '' && this.operation) {
+                    this.compute();
+                }
+                
+                this.operation = operation;
+                this.previousOperand = `${this.currentOperand} ${this.getOperationSymbol(operation)}`;
+                this.shouldResetScreen = true;
+            }
+
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '/':
+                        if (current === 0) {
+                            this.showError();
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    case '%':
+                        computation = prev % current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                // Округление для избежания проблем с плавающей точкой
+                computation = Math.round(computation * 1000000) / 1000000;
+                
+                this.currentOperand = computation.toString();
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.shouldResetScreen = true;
+            }
+
+            getOperationSymbol(operation) {
+                const symbols = {
+                    '+': '+',
+                    '-': '−',
+                    '*': '×',
+                    '/': '÷',
+                    '%': '%'
+                };
+                return symbols[operation] || operation;
+            }
+
+            showError() {
+                this.currentOperand = 'Ошибка';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.shouldResetScreen = true;
+                
+                // Вибрируем экран при ошибке
+                const display = document.querySelector('.display');
+                display.style.animation = 'none';
+                display.offsetHeight; // reflow
+                display.style.animation = 'shake 0.4s ease-in-out';
+                
+                setTimeout(() => {
+                    this.clear();
+                    this.updateDisplay();
+                }, 1000);
+            }
+
+            updateDisplay() {
+                this.currentOperandElement.textContent = this.currentOperand;
+                this.previousOperandElement.textContent = this.previousOperand;
+                
+                // Анимация для текущего значения
+                this.currentOperandElement.style.transform = 'scale(1.05)';
+                setTimeout(() => {
+                    this.currentOperandElement.style.transform = 'scale(1)';
+                }, 100);
+            }
+        }
+
+        // Добавляем анимацию shake для ошибок
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-5px); }
+                75% { transform: translateX(5px); }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+        // === Инициализация ===
+        const previousOperandElement = document.getElementById('previous-operand');
+        const currentOperandElement = document.getElementById('current-operand');
+        const calculator = new Calculator(previousOperandElement, currentOperandElement);
+
+        // Обработчики кнопок
+        document.querySelector('.buttons').addEventListener('click', (e) => {
+            const button = e.target.closest('button');
+            if (!button) return;
+            
+            initAudio();
+            
+            const action = button.dataset.action;
+            const value = button.dataset.value;
+            
+            switch (action) {
+                case 'number':
+                    calculator.appendNumber(value);
+                    playClickSound();
+                    break;
+                case 'operation':
+                    calculator.chooseOperation(value);
+                    playOperatorSound();
+                    break;
+                case 'equals':
+                    calculator.compute();
+                    playEqualsSound();
+                    break;
+                case 'clear':
+                    calculator.clear();
+                    playClearSound();
+                    break;
+                case 'delete':
+                    calculator.delete();
+                    playDeleteSound();
+                    break;
+            }
+            
+            calculator.updateDisplay();
+        });
+
+        // Обработка клавиатуры
+        document.addEventListener('keydown', (e) => {
+            initAudio();
+            
+            const key = e.key;
+            
+            if (key >= '0' && key <= '9') {
+                calculator.appendNumber(key);
+                playClickSound();
+            } else if (key === '.') {
+                calculator.appendNumber('.');
+                playClickSound();
+            } else if (key === '+') {
+                calculator.chooseOperation('+');
+                playOperatorSound();
+            } else if (key === '-') {
+                calculator.chooseOperation('-');
+                playOperatorSound();
+            } else if (key === '*') {
+                calculator.chooseOperation('*');
+                playOperatorSound();
+            } else if (key === '/') {
+                e.preventDefault();
+                calculator.chooseOperation('/');
+                playOperatorSound();
+            } else if (key === '%') {
+                calculator.chooseOperation('%');
+                playOperatorSound();
+            } else if (key === 'Enter' || key === '=') {
+                calculator.compute();
+                playEqualsSound();
+            } else if (key === 'Backspace') {
+                calculator.delete();
+                playDeleteSound();
+            } else if (key === 'Escape') {
+                calculator.clear();
+                playClearSound();
+            } else {
+                return;
+            }
+            
+            calculator.updateDisplay();
+        });
+
+        // Запрет на зум при двойном тапе на мобильных
+        document.addEventListener('dblclick', function(e) {
+            if (e.target.closest('button')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
